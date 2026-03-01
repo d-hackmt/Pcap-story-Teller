@@ -109,63 +109,89 @@ function renderDashboard() {
         color: { color: '#7f8c8d', highlight: '#e67e22' }
     }));
 
-    const groups = {
-        'TCP Connection': { color: { background: '#3498db', border: '#2980b9' } },
-        'DNS Query': { color: { background: '#2ecc71', border: '#27ae60' } },
-        'DNS Response': { color: { background: '#2ecc71', border: '#27ae60' } },
-        'HTTP Request': { color: { background: '#e74c3c', border: '#c0392b' } },
-        'HTTP Response': { color: { background: '#e67e22', border: '#d35400' } },
-        'TLS SNI': { color: { background: '#9b59b6', border: '#8e44ad' } },
-        'ICMP': { color: { background: '#f1c40f', border: '#f39c12' } },
-        'ARP': { color: { background: '#1abc9c', border: '#16a085' } }
-    };
-
     const container = document.getElementById('graph');
     const graphData = { nodes, edges };
     const options = {
-        layout: { improvedLayout: true },
+        layout: {
+            improvedLayout: true,
+            hierarchical: false // Ensure it stays free-form for floating
+        },
         nodes: {
-            shape: 'box',
-            margin: 15,
-            widthConstraint: { maximum: 300 },
-            font: { color: '#ecf0f1', size: 16, multi: 'html' },
-            borderWidth: 3,
-            shadow: true
+            shape: 'dot', // Dot looks more "network-y" and premium than boxes
+            size: 25,
+            font: {
+                color: '#ccd6f6',
+                size: 14,
+                face: 'Outfit',
+                vadjust: 5
+            },
+            borderWidth: 2,
+            shadow: {
+                enabled: true,
+                color: 'rgba(100, 255, 218, 0.2)',
+                size: 15,
+                x: 0,
+                y: 0
+            }
         },
         edges: {
-            smooth: { type: 'cubicBezier', forceDirection: 'horizontal' },
             width: 2,
-            hoverWidth: 3
+            color: { color: 'rgba(136, 146, 176, 0.3)', highlight: '#64ffda' },
+            smooth: { type: 'continuous' },
+            arrows: { to: { enabled: true, scaleFactor: 0.5 } }
         },
-        groups: groups,
+        groups: {
+            'TCP Connection': { color: { background: 'rgba(100, 181, 246, 0.8)', border: '#64b5f6' } },
+            'DNS Query': { color: { background: 'rgba(80, 250, 123, 0.8)', border: '#50fa7b' } },
+            'HTTP Request': { color: { background: 'rgba(255, 93, 143, 0.8)', border: '#ff5d8f' } },
+            'TLS SNI': { color: { background: 'rgba(189, 147, 249, 0.8)', border: '#bd93f9' } },
+            'ICMP': { color: { background: 'rgba(255, 184, 108, 0.8)', border: '#ffb86c' } }
+        },
         interaction: {
             hover: true,
             navigationButtons: true,
-            multiselect: true
+            multiselect: true,
+            dragNodes: true,
+            hideEdgesOnDrag: false, // Keep edges visible during drag for "pulling" feel
+            tooltipDelay: 200
         },
         physics: {
             enabled: true,
-            solver: 'forceAtlas2Based',
-            forceAtlas2Based: {
-                gravitationalConstant: -200,
-                centralGravity: 0.01,
-                springLength: 200,
-                springConstant: 0.08
+            solver: 'barnesHut',
+            barnesHut: {
+                gravitationalConstant: -3000, // Stronger repulsion for floating
+                centralGravity: 0.3,
+                springLength: 150,
+                springConstant: 0.05, // Elasticity
+                damping: 0.09,
+                avoidOverlap: 0.5
             },
             stabilization: {
-                iterations: 200,
-                updateInterval: 50
+                enabled: true,
+                iterations: 150,
+                updateInterval: 25
             }
         }
     };
     graphNetwork = new vis.Network(container, graphData, options);
 
     graphNetwork.once('stabilizationIterationsDone', function () {
-        graphNetwork.setOptions({ physics: { enabled: false } }); // STOP PHYSICS TO PREVENT LAG
+        // We NO LONGER disable physics here. We keep it enabled for floating.
         graphNetwork.fit({
-            animation: true,
+            animation: { duration: 1000, easingFunction: 'easeInOutQuad' },
             padding: 50
         });
+    });
+
+    // Add visual feedback during drag
+    graphNetwork.on('dragStart', function () {
+        // Make springs stiffer during drag for a heavier, more tactile feel
+        graphNetwork.setOptions({ physics: { barnesHut: { springConstant: 0.2 } } });
+    });
+
+    graphNetwork.on('dragEnd', function () {
+        // Return to soft floating springs
+        graphNetwork.setOptions({ physics: { barnesHut: { springConstant: 0.05 } } });
     });
 
     graphNetwork.on('click', function (params) {
@@ -173,50 +199,6 @@ function renderDashboard() {
             const nodeId = params.nodes[0];
             const event = events.find(e => e.id === nodeId);
             if (event) showDetails(event);
-        }
-    });
-
-    const timelineContainer = document.getElementById('timeline');
-    const timelineItems = new vis.DataSet(
-        events.map(e => ({
-            id: e.id,
-            content: `<b style="color: var(--accent-primary)">${e.type}</b>: ${truncate(e.description, 50)}`,
-            start: new Date(e.timestamp * 1000),
-            group: e.type,
-            className: `timeline-${e.type.replace(/\s+/g, '-')}`
-        }))
-    );
-    const timelineGroups = new vis.DataSet(
-        [...new Set(events.map(e => e.type))].map(type => ({ id: type, content: type }))
-    );
-    const timelineOptions = {
-        stack: true,
-        showCurrentTime: true,
-        height: '400px',
-        groupOrder: 'content',
-        editable: false,
-        selectable: true,
-        multiselect: false,
-        tooltip: { followMouse: true },
-        verticalScroll: true,
-        cluster: {
-            maxItems: 5,
-            clusterForm: 'cluster',
-            titleTemplate: 'Cluster of {count} events'
-        },
-        margin: { item: 10, axis: 5 },
-        zoomMin: 1000 * 5,
-        zoomMax: 1000 * 60 * 60 * 24
-    };
-    timeline = new vis.Timeline(timelineContainer, timelineItems, timelineGroups, timelineOptions);
-    timeline.on('select', function (props) {
-        if (props.items.length > 0) {
-            const eventId = props.items[0];
-            const event = events.find(e => e.id === eventId);
-            if (event) {
-                graphNetwork.selectNodes([eventId]);
-                showDetails(event);
-            }
         }
     });
 }
