@@ -68,8 +68,10 @@ body {
 
 .nav-links {
     display: flex;
-    gap: 20px;
+    gap: 15px;
     align-items: center;
+    flex-wrap: wrap;
+    /* Prevents overflow on medium screens */
 }
 
 .nav-links a {
@@ -124,9 +126,10 @@ body {
 
 .container {
     max-width: 1400px;
-    /* Restored to a sensible large width */
     margin: 0 auto;
-    width: 95%;
+    width: 92%;
+    /* Slightly narrower for better padding on edges */
+    padding-bottom: 50px;
 }
 
 .full-width-container {
@@ -345,9 +348,10 @@ body {
     margin-bottom: 8px;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
     word-break: break-all;
     align-items: baseline;
+    align-content: flex-start;
 }
 
 .key {

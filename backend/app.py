@@ -9,6 +9,13 @@ from flask import Flask
 from core.config import STATIC_FOLDER, TEMPLATE_FOLDER, UPLOAD_FOLDER
 from api.routes import register_routes
 from core.logger import logger
+import sys
+import os
+
+# Ensure the 'backend' directory is in the path so we can find our packages
+backend_dir = os.path.dirname(os.path.abspath(__file__))
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
 
 def create_application():
     """

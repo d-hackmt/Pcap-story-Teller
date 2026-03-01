@@ -52,3 +52,5 @@ tmp/
 kenv
 
 PCAP.mp4
+
+logs/

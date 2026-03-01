@@ -77,5 +77,7 @@ class AnalyticsService:
             # Overall distribution of all detected protocols
             'protocol_distribution': dict(sorted(protocol_frequency.items(), key=lambda x: x[1], reverse=True)),
             
-            'total_events': len(event_list)
+            'total_events': len(event_list),
+            'unique_source_count': len(source_ip_counts),
+            'unique_dest_count': len(dest_ip_counts)
         }

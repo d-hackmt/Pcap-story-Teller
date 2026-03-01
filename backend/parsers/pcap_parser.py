@@ -14,6 +14,13 @@ from scapy.all import rdpcap
 from parser_utils import EnhancedJSONEncoder, get_flow_key
 from protocol_handlers import ProtocolHandlers
 
+# path-discovery: Add the parent directory (backend) to the system path 
+# so we can find sibling packages like 'data', 'core', and 'services'.
+current_file_path = os.path.dirname(os.path.abspath(__file__))
+backend_root = os.path.abspath(os.path.join(current_file_path, '..'))
+if backend_root not in sys.path:
+    sys.path.insert(0, backend_root)
+
 class PCAPParser:
     """
     Main parser class that handles the lifecycle of a PCAP analysis.
@@ -128,6 +135,8 @@ def main(pcap_path):
     """
     Script entry point. Can be called manually for testing or as a backend process.
     """
+    # Step: We import DataManager here (locally) to ensure 
+    # the sys.path fix above has taken effect.
     from data.data_manager import DataManager
     
     # 1. Initialize and run the parser

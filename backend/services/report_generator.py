@@ -126,7 +126,7 @@ def generate_docx_report():
     """
     Constructs a Microsoft Word (.docx) document using the python-docx library.
     """
-    forensic_data = DataManager.load_data()
+    forensic_data = DataManager.load_findings()
     if not forensic_data: 
         return jsonify({'error': 'No data found.'}), 400
 

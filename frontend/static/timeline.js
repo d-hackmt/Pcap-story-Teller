@@ -29,7 +29,7 @@ function renderTimeline() {
             content: `${e.type}: ${truncate(e.description, 60)}`,
             start: new Date(e.timestamp * 1000),
             group: e.type,
-            className: `timeline-${e.type.replace(' ', '-')}`
+            className: `timeline-${e.type.replace(/\s+/g, '-')}`
         }))
     );
     const timelineGroups = new vis.DataSet(

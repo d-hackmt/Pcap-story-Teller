@@ -42,7 +42,7 @@ def api_threats():
     Endpoint: /api/threats
     Purpose: Evaluates security risks and detects attack patterns.
     """
-    analyzed_data = DataManager.load_data()
+    analyzed_data = DataManager.load_findings()
     if not analyzed_data: 
         return jsonify({'error': 'No forensic data available.'}), 400
     

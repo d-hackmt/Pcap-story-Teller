@@ -6,7 +6,7 @@ import sys
 import subprocess
 from flask import jsonify
 from werkzeug.utils import secure_filename
-from core.config import UPLOAD_FOLDER, SCAPY_OK
+from core.config import UPLOAD_FOLDER, SCAPY_INSTALLED
 from data.data_manager import DataManager
 from services.services import ValidationService
 from core.logger import logger
@@ -29,7 +29,7 @@ def handle_file_upload(file, allowed_extensions):
     Returns:
         Tuple of (response dict/jsonify, status_code)
     """
-    if not SCAPY_OK:
+    if not SCAPY_INSTALLED:
         logger.error("Scapy is not installed on the server")
         return jsonify({'error': 'Scapy is not installed on the server', 'details': 'Run: pip install scapy'}), 500
 
@@ -39,7 +39,7 @@ def handle_file_upload(file, allowed_extensions):
     
     logger.info(f"Upload attempt: filename='{file.filename}', allowed_extensions={allowed_extensions}")
     
-    if not ValidationService.is_allowed_file(file.filename, allowed_extensions):
+    if not ValidationService.is_valid_pcap_extension(file.filename, allowed_extensions):
         logger.warning(f"File rejected: {file.filename}")
         return jsonify({'error': 'Invalid file type. Supported: PCAP (.pcap, .pcapng, .cap)'}), 400
 
@@ -93,8 +93,6 @@ def handle_file_upload(file, allowed_extensions):
             with open(events_path, 'r') as f:
                 data = json.load(f)
             logger.info(f"Successfully parsed PCAP file, generated {len(data.get('events', []))} events")
-            # Save to repository (now using DataManager)
-            DataManager.save_data(data)
             return data, 200
         except FileNotFoundError:
             logger.error(f"Parser did not generate events.json")

@@ -42,6 +42,6 @@ class ThreatService:
         # Return everything needed by the dashboard frontend
         return {
             'summary': security_summary,
-            'risk_scores': risk_scores_map,
+            'threat_scores': risk_scores_map,
             'detected_patterns': self.security_analyzer.attack_patterns
         }
